@@ -1,0 +1,50 @@
+# QMIX/group learner preset for the MATE 4v8-9 scenario.
+action_selector: "epsilon_greedy"
+epsilon_start: 1.0
+epsilon_finish: 0.05
+epsilon_anneal_time: 100000
+
+runner: "parallel"
+run: "interval_run"
+
+buffer_size: 200
+batch_size_run: 4
+batch_size: 32
+buffer_cpu_only: True
+
+optimizer: "adam"
+use_cuda: True
+gpu_id: 0
+
+t_max: 5000000
+target_update_interval: 500
+test_interval: 100000
+log_interval: 10000
+runner_log_interval: 10000
+learner_log_interval: 10000
+
+mac: "group_mac"
+agent: "n_group"
+agent_output_type: q
+learner: "group_learner"
+mixer: "group"
+
+mixing_embed_dim: 32
+hypernet_embed: 32
+grouping_hypernet_embed: 32
+
+lr: 0.001
+td_lambda: 0.6
+
+group: null
+change_group_interval: 100000
+change_group_batch_num: 4
+change_group_batch_size: 128
+change_group_value: 0.7
+
+lasso_alpha_anneal_time: 100000
+lasso_alpha_start: 0.005
+lasso_alpha_anneal: 0.96
+sd_alpha: 0.005
+
+name: "group_mate_4v8_9_5m"
