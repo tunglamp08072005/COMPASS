@@ -1,8 +1,70 @@
-# COMPASS 4v8-9 trajectory dataset
+# COMPASS 4v8-9 trajectory dataset and recording code
 
-`COMPASS_4v8-9_2M_steps.npy` records the MATE 4v8-9 environment after each action transition from the completed COMPASS run. Each row stores the camera state and action, target coordinates, obstacle centers and radii, visibility mask, coverage rate, episode/worker identifiers, and evaluation flag. This repository publishes the environment data only; it does not include COMPASS model logic or weights.
+This directory contains:
+
+- `COMPASS_4v8-9_2M_steps.npy`: the MATE 4v8-9 environment trajectory dataset recorded during the completed 2M-step COMPASS run (stored via Git LFS).
+- [`trajectory_recorder.py`](trajectory_recorder.py): the exact streaming structured-NumPy shard writer and merger (`trajectory_dtype`, `TrajectoryRecorder`, `merge_trajectory_shards`) used during training.
+- [`record_mate_trajectories.py`](record_mate_trajectories.py): a standalone script and helper functions (`extract_visible_mask`, `record_transition`) that run MATE without COMPASS model logic and write `.npy` files matching the exact schema below.
+
+This repository publishes the environment data and recording pipeline only; it does not include COMPASS model logic, coach features, reward shaping, or weights.
+
+## Published dataset
+
+`COMPASS_4v8-9_2M_steps.npy` records the MATE 4v8-9 environment after each action transition. Each row stores the camera state and action, target coordinates, obstacle centers and radii, visibility mask, coverage rate, episode/worker identifiers, and evaluation flag.
 
 The structured NumPy array contains 2,161,152 transitions: 2,000,352 training transitions and 160,800 periodic evaluation transitions. The file is 752,081,344 bytes. Git stores it through Git LFS.
+
+## Generate compatible trajectory data
+
+Run from the repository root using the environment with `MATE-main/` dependencies installed (see [`../MATE-main/README.md`](../MATE-main/README.md)). You can use either the built-in `greedy` or `random` camera policy:
+
+```shell
+# 4v8-9 (example sample: 2 episodes, 200 steps each)
+python data/record_mate_trajectories.py \
+  --config MATE-main/mate/assets/MATE-4v8-9.yaml \
+  --output data/sample_4v8-9_greedy.npy \
+  --episodes 2 --episode-limit 200 --policy greedy --is-evaluation
+
+# 8v8-9 (example sample: 1 episode, 900 steps)
+python data/record_mate_trajectories.py \
+  --config MATE-main/mate/assets/MATE-8v8-9.yaml \
+  --output data/sample_8v8-9_greedy.npy \
+  --episodes 1 --episode-limit 900 --policy greedy --is-evaluation
+
+# 16v20-9 (example sample: 1 episode, 900 steps)
+python data/record_mate_trajectories.py \
+  --config MATE-main/mate/assets/MATE-16v20-9.yaml \
+  --output data/sample_16v20-9_greedy.npy \
+  --episodes 1 --episode-limit 900 --policy greedy --is-evaluation
+```
+
+To record during your own training loop (single- or multi-worker), create one `TrajectoryRecorder` per worker, call `record_transition(...)` after every `env.step(...)`, close each worker's recorder, and merge shards at shutdown:
+
+```python
+from data.trajectory_recorder import TrajectoryRecorder, merge_trajectory_shards
+from data.record_mate_trajectories import record_transition
+
+# Per worker initialization:
+recorder = TrajectoryRecorder(output_path, worker_id, n_cameras, n_targets, n_obstacles)
+
+# After each env.step(camera_action):
+record_transition(
+    recorder=recorder,
+    env=env,
+    episode_id=episode_id,
+    step=step,
+    is_evaluation=is_evaluation,
+    camera_action=camera_action,
+    obs=obs,
+    episode_done=done,
+)
+
+# At normal shutdown:
+shard_path = recorder.close()
+merge_trajectory_shards(output_path, shard_paths)
+```
+
+For multi-worker runs, collect the shard path returned by each worker's `close()` and pass all of them to `merge_trajectory_shards(output_path, shard_paths)`. Both `trajectory_recorder.py` and `record_mate_trajectories.py` read `(n_cameras, n_targets, n_obstacles)` dynamically, so they support `4v8-9`, `8v8-9`, and `16v20-9` with the same schema.
 
 ## Fields
 

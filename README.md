@@ -8,7 +8,7 @@ The COMPASS algorithm implementation and model logic are intentionally not inclu
 
 - [`baselines/`](baselines/README.md): original GoMARL, MAPPO, MADDPG/TD3, QMIX, and HiT-MAC baseline sources with setup notes.
 - [`MATE-main/`](MATE-main/README.md): the MATE environment source used by the GoMARL baseline.
-- [`data/`](data/README.md): the 4-camera, 8-target, 9-obstacle trajectory dataset, stored with Git LFS.
+- [`data/`](data/README.md): the trajectory recording code (`trajectory_recorder.py`, `record_mate_trajectories.py`) and the 4-camera, 8-target, 9-obstacle dataset stored with Git LFS.
 
 ## Get the dataset
 
